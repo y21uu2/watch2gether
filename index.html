@@ -97,6 +97,19 @@ input:focus{border-color:var(--acc)}
 .people .tag.me{background:var(--bg2);color:var(--dim);border:1px solid var(--line)}
 #claimBtn{margin:8px;flex:0 0 auto}
 .toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#22303f;color:#fff;padding:10px 16px;border-radius:20px;font-size:13px;z-index:99;box-shadow:0 8px 24px rgba(0,0,0,.4);max-width:88vw;text-align:center}
+.searchrow{display:flex;gap:8px;padding:9px 9px 0}
+.searchrow input{flex:1;padding:9px 10px;font-size:13.5px}
+.searchrow button{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;font-weight:700;padding:9px 12px}
+.results{max-height:50%;overflow-y:auto;padding:8px;display:flex;flex-direction:column;gap:7px;border-bottom:1px solid var(--line);flex:0 0 auto}
+.results.hidden{display:none}
+.res{display:flex;gap:9px;background:var(--bg3);border-radius:10px;padding:6px;cursor:pointer;align-items:center}
+.res img{width:84px;height:50px;object-fit:cover;border-radius:6px;background:#000;flex:0 0 auto}
+.res .info{min-width:0;flex:1}
+.res .rt{font-size:12.5px;font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.res .rm{font-size:10.5px;color:var(--dim);margin-top:2px;display:flex;gap:6px;flex-wrap:wrap}
+.res .src{border:1px solid var(--line);border-radius:5px;padding:0 4px}
+.results .none{padding:12px;text-align:center;color:var(--dim);font-size:12.5px}
+@media(min-width:860px){.results{max-height:46%}}
 @media(min-width:860px){
  .layout{flex-direction:row}
  .stage{flex:1.75;min-width:0}
@@ -172,6 +185,11 @@ input:focus{border-color:var(--acc)}
       </div>
 
       <div class="panel" id="panel-playlist">
+        <div class="searchrow">
+          <input id="searchInput" placeholder="ابحث باسم فيلم أو مسلسل…" autocomplete="off" spellcheck="false">
+          <button id="searchBtn">بحث</button>
+        </div>
+        <div id="results" class="results hidden"></div>
         <div class="addrow">
           <input id="urlInput" placeholder="الصق لينك يوتيوب أو فيديو mp4" autocomplete="off" spellcheck="false">
           <button id="addBtn">إضافة</button>
@@ -399,7 +417,7 @@ function loadItem(item, autoplay, at){
         if(!autoplay){ try{ S.yt.pauseVideo(); }catch(e){} }
         try{
           var d = S.yt.getVideoData && S.yt.getVideoData();
-          if(d && d.title && S.isHost && (!item.title || item.title==='فيديو' || item.title===item.vid)) updateItemTitle(item.uid, d.title);
+          if(d && d.title && S.isHost && (!item.title || item.title.indexOf('فيديو')===0 || item.title===item.vid)) updateItemTitle(item.uid, d.title);
         }catch(e){}
       }, 1200);
     });
@@ -452,7 +470,7 @@ function onMsg(m){
     case 'st': if(!S.isHost || m.hostId!==S.myId) applyState(m); break;
     case 'claim': onClaim(m); break;
     case 'c': addChat(m, false); break;
-    case 'add': if(S.isHost && m.item) doAddItem(m.item); break;
+    case 'add': if(S.isHost && m.item) doAddItem(m.item, !!m.play); break;
     case 'play': if(S.isHost && typeof m.i==='number') playIndex(m.i); break;
     case 'rm': if(S.isHost) removeItem(m.uid); break;
     case 'mv': if(S.isHost) moveItem(m.uid, m.dir); break;
@@ -555,9 +573,14 @@ function updateItemTitle(uid, title){
   for(var i=0;i<S.playlist.length;i++){ if(S.playlist[i].uid===uid){ S.playlist[i].title=title; break; } }
   renderPlaylist(); publishState();
 }
-function doAddItem(item){
+function doAddItem(item, playNow){
   S.playlist.push(item);
-  if(S.idx<0){ S.idx = S.playlist.length-1; loadItem(currentItem(), false, 0); }
+  var nothingPlaying = !playerPlaying();
+  if(S.idx<0 || playNow || nothingPlaying){
+    S.idx = S.playlist.length-1;
+    loadItem(currentItem(), true, 0);
+    playerPlay();
+  }
   renderPlaylist();
   if(S.isHost) publishState();
 }
@@ -567,8 +590,8 @@ function submitUrl(){
   if(r.kind==='bad'){ toast(r.why, 3400); return; }
   var item = { uid: rnd(7), kind: r.kind, url: r.url||'', vid: r.vid||'', title: r.kind==='yt' ? 'فيديو يوتيوب' : titleFromUrl(r.url) };
   $('#urlInput').value='';
-  if(S.isHost) doAddItem(item);
-  else { publish({t:'add', item:item}); toast('اللينك اتبعت لصاحب الغرفة'); }
+  if(S.isHost) doAddItem(item, true);
+  else { publish({t:'add', item:item, play:true}); toast('اللينك اتبعت لصاحب الغرفة'); }
 }
 function reqPlayIndex(i){
   if(S.isHost){ playIndex(i); }
@@ -760,6 +783,98 @@ function createRoom(){
   updateHostUI(); renderPeople(); publishState();
 }
 
+
+/* ============ search: YouTube (Piped) + Internet Archive ============ */
+var PIPED = ['https://api.piped.private.coffee'];
+function fmtDur(sec){ var s=Math.max(0,Math.floor(sec||0)); var m=Math.floor(s/60), r=s%60; return m+':'+(r<10?'0':'')+r; }
+function fetchJSON(url, ms){
+  return new Promise(function(res, rej){
+    var ctl = (typeof AbortController!=='undefined') ? new AbortController() : null;
+    var t = setTimeout(function(){ if(ctl) ctl.abort(); rej(new Error('timeout')); }, ms||9000);
+    fetch(url, ctl?{signal:ctl.signal}:{}).then(function(r){
+      clearTimeout(t); if(!r.ok) throw new Error('http '+r.status); return r.json();
+    }).then(res).catch(function(e){ clearTimeout(t); rej(e); });
+  });
+}
+function searchYouTube(q){
+  var i=0;
+  function attempt(){
+    if(i>=PIPED.length) return Promise.resolve([]);
+    var base=PIPED[i++];
+    return fetchJSON(base+'/search?q='+encodeURIComponent(q)+'&filter=videos', 9000).then(function(d){
+      var items=(d.items||[]).filter(function(x){ return x.type==='stream' && /v=([A-Za-z0-9_-]{11})/.test(x.url||''); }).slice(0,10);
+      return items.map(function(x){
+        var vid=(x.url.match(/v=([A-Za-z0-9_-]{11})/)||[])[1];
+        return { src:'yt', vid:vid, title:x.title, thumb:'https://i.ytimg.com/vi/'+vid+'/mqdefault.jpg',
+                 meta:(x.uploaderName||''), dur:x.duration? fmtDur(x.duration):'', year:(x.uploaded? new Date(x.uploaded).getFullYear():'') };
+      });
+    }).catch(function(){ return attempt(); });
+  }
+  return attempt();
+}
+function searchArchive(q){
+  var url='https://archive.org/advancedsearch.php?q='+encodeURIComponent('('+q+') AND mediatype:(movies)')+
+    '&fl%5B%5D=identifier&fl%5B%5D=title&fl%5B%5D=year&fl%5B%5D=downloads&sort%5B%5D=downloads+desc&rows=10&page=1&output=json';
+  return fetchJSON(url, 10000).then(function(d){
+    var docs=(d.response&&d.response.docs)||[];
+    return docs.map(function(x){
+      return { src:'ia', id:x.identifier, title:x.title, year:x.year||'', meta:'Internet Archive', dur:'',
+               thumb:'https://archive.org/services/img/'+encodeURIComponent(x.identifier) };
+    });
+  }).catch(function(){ return []; });
+}
+function doSearch(){
+  var q=($('#searchInput').value||'').trim();
+  if(!q) return toast('اكتب اسم فيلم أو مسلسل الأول');
+  var box=$('#results'); box.classList.remove('hidden');
+  box.innerHTML=''; box.appendChild(el('div','none','بيدور…'));
+  var settled=0, out=[];
+  function collect(list){ out=out.concat(list||[]); settled++; if(settled===2) renderResults(out, box); }
+  searchYouTube(q).then(collect); searchArchive(q).then(collect);
+  setTimeout(function(){ if(settled<2){ settled=2; renderResults(out, box); } }, 13000);
+}
+function renderResults(list, box){
+  box.innerHTML='';
+  if(!list.length){ box.appendChild(el('div','none','مفيش نتايج — جرّب اسم تاني')); return; }
+  var head=el('div','none','اختار نتيجة تشتغل عند كل اللي في الغرفة');
+  head.style.padding='2px 4px 6px'; box.appendChild(head);
+  list.forEach(function(r){
+    var d=el('div','res');
+    var img=el('img'); img.loading='lazy'; img.src=r.thumb; img.alt='';
+    img.onerror=function(){ img.style.visibility='hidden'; };
+    var info=el('div','info');
+    info.appendChild(el('div','rt', r.title||'بدون اسم'));
+    var rm=el('div','rm');
+    rm.appendChild(el('span','src', r.src==='yt'?'يوتيوب':'أرشيف'));
+    if(r.year) rm.appendChild(el('span','', String(r.year)));
+    if(r.dur) rm.appendChild(el('span','', r.dur));
+    if(r.meta) rm.appendChild(el('span','', r.meta));
+    info.appendChild(rm);
+    d.appendChild(img); d.appendChild(info);
+    d.onclick=function(){ addFromResult(r); };
+    box.appendChild(d);
+  });
+}
+function addFromResult(r){
+  if(r.src==='yt'){
+    addAndPlay({ uid:rnd(7), kind:'yt', vid:r.vid, url:'', title:r.title||'فيديو يوتيوب' });
+    return;
+  }
+  toast('بجيب الملف من الأرشيف…', 1800);
+  fetchJSON('https://archive.org/metadata/'+encodeURIComponent(r.id), 12000).then(function(d){
+    var files=(d.files||[]).filter(function(f){ return /\.(mp4|webm|ogv)$/i.test(f.name||''); });
+    if(!files.length){ toast('النسخة دي مش متاحة للتشغيل — جرّب نتيجة تانية', 3400); return; }
+    files.sort(function(a,b){ return (parseInt(b.size,10)||0)-(parseInt(a.size,10)||0); });
+    var name=files[0].name.split('/').map(encodeURIComponent).join('/');
+    addAndPlay({ uid:rnd(7), kind:'file', url:'https://archive.org/download/'+encodeURIComponent(r.id)+'/'+name, vid:'', title:r.title||'فيلم' });
+  }).catch(function(){ toast('مش قادر يجيب الملف من الأرشيف', 3400); });
+}
+function addAndPlay(item){
+  $('#results').classList.add('hidden');
+  if(S.isHost) doAddItem(item, true);
+  else { publish({t:'add', item:item, play:true}); toast('النتيجة اتبعتت لصاحب الغرفة'); }
+}
+
 /* ============ wiring ============ */
 $('#createBtn').onclick = createRoom;
 $('#joinBtn').onclick = joinByCode;
@@ -773,6 +888,8 @@ $('#shareBtn').onclick = function(){
   if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(link).then(done).catch(function(){ prompt('انسخ اللينك:', link); }); }
   else prompt('انسخ اللينك:', link);
 };
+$('#searchBtn').onclick = doSearch;
+$('#searchInput').addEventListener('keydown', function(e){ if(e.key==='Enter') doSearch(); });
 $('#addBtn').onclick = submitUrl;
 $('#urlInput').addEventListener('keydown', function(e){ if(e.key==='Enter') submitUrl(); });
 $('#sendBtn').onclick = sendChat;
