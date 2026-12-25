@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0f14">
+<title>شاهد معايا — اتفرجوا مع بعض</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{
+ --bg:#0b0f14; --bg2:#131a23; --bg3:#1b2430; --line:#26313f;
+ --txt:#e8eef6; --dim:#8b9bb0; --acc:#4f8cff; --acc2:#7c5cff; --ok:#35c07a; --warn:#ffb02e;
+}
+html,body{margin:0;padding:0;height:100%}
+body{
+ background:radial-gradient(1200px 600px at 50% -10%,#16243a 0%,var(--bg) 60%);
+ color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;
+ font-size:15px;line-height:1.5;overscroll-behavior:none;
+}
+.hidden{display:none!important}
+button{font-family:inherit;font-size:14px;cursor:pointer;border:0;border-radius:10px;color:var(--txt);background:var(--bg3);padding:10px 14px;transition:.15s}
+button:active{transform:scale(.97)}
+button.primary{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;font-weight:700;padding:13px;width:100%}
+button.ghost{background:transparent;border:1px solid var(--line);color:var(--dim);width:100%}
+input{font-family:inherit;font-size:15px;width:100%;background:var(--bg);border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:11px 12px;outline:none}
+input:focus{border-color:var(--acc)}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.12em;text-align:center;text-transform:uppercase}
+
+/* ---------- home ---------- */
+#home{max-width:430px;margin:0 auto;padding:34px 18px 40px;display:flex;flex-direction:column;gap:14px}
+.brand{text-align:center;margin:14px 0 6px}
+.logo{width:64px;height:64px;margin:0 auto 12px;border-radius:18px;display:grid;place-items:center;font-size:28px;
+ background:linear-gradient(135deg,var(--acc),var(--acc2));box-shadow:0 12px 30px rgba(79,140,255,.35)}
+.brand h1{margin:0;font-size:26px;letter-spacing:-.4px}
+.brand p{margin:6px 0 0;color:var(--dim);font-size:14px}
+.card{background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:9px}
+.card label{font-size:12.5px;color:var(--dim);font-weight:600}
+.row{display:flex;gap:8px}
+.row input{flex:1}
+.row button{flex:0 0 auto;background:var(--bg3)}
+.hint{text-align:center;color:var(--dim);font-size:12.5px;margin:2px 0 0}
+
+/* ---------- room ---------- */
+#room{display:flex;flex-direction:column;height:100vh;height:100dvh}
+.bar{display:flex;align-items:center;gap:10px;padding:8px 10px;background:rgba(11,15,20,.9);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5;backdrop-filter:blur(8px)}
+.bar .icon{width:38px;height:38px;padding:0;display:grid;place-items:center;font-size:17px;background:var(--bg2)}
+.roominfo{flex:1;min-width:0;text-align:center}
+.code{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:700;letter-spacing:.16em;font-size:15px}
+.status{font-size:11.5px;color:var(--dim);display:flex;align-items:center;justify-content:center;gap:5px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--warn);display:inline-block}
+.dot.on{background:var(--ok)}
+.dot.off{background:#e05252}
+
+.layout{flex:1;display:flex;flex-direction:column;min-height:0}
+.stage{display:flex;flex-direction:column;min-height:0}
+.playerBox{position:relative;background:#000;width:100%;aspect-ratio:16/9;max-height:56vh;overflow:hidden}
+.playerBox iframe,.playerBox video{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000}
+#ytHolder{position:absolute;inset:0}
+.empty{position:absolute;inset:0;display:grid;place-items:center;color:#5b6b80;font-size:14px;padding:20px;text-align:center}
+.tapOverlay{position:absolute;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.55);font-size:16px;font-weight:700;color:#fff;z-index:3}
+.controls{display:flex;align-items:center;gap:6px;padding:8px 10px;background:var(--bg2);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.ctl{background:var(--bg3);padding:0;width:42px;height:38px;display:grid;place-items:center;font-size:15px}
+.ctl.big{width:52px;background:linear-gradient(135deg,var(--acc),var(--acc2));font-size:18px}
+.ctl[disabled]{opacity:.4}
+.time{font-family:ui-monospace,monospace;font-size:12px;color:var(--dim);margin-inline-start:auto;padding-inline-end:4px;white-space:nowrap}
+#loopBtn.on{background:var(--acc);color:#fff}
+.hostbar{padding:7px 12px;font-size:12.5px;color:var(--dim);background:var(--bg);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px;justify-content:space-between}
+.hostbar b{color:var(--txt)}
+.hostbar button{padding:6px 10px;font-size:12px;background:var(--acc);color:#fff}
+
+.side{flex:1;display:flex;flex-direction:column;min-height:0;background:var(--bg2)}
+.tabs{display:flex;border-bottom:1px solid var(--line);flex:0 0 auto}
+.tab{flex:1;background:transparent;border-radius:0;padding:11px 4px;font-size:13px;color:var(--dim);position:relative}
+.tab.active{color:var(--txt);font-weight:700}
+.tab.active:after{content:"";position:absolute;bottom:-1px;left:18%;right:18%;height:2px;background:var(--acc);border-radius:2px}
+.badge{background:#e05252;color:#fff;border-radius:9px;font-size:10px;padding:0 5px;margin-inline-start:4px}
+.panel{flex:1;display:flex;flex-direction:column;min-height:0}
+.addrow{display:flex;gap:8px;padding:9px;border-top:1px solid var(--line);flex:0 0 auto;background:var(--bg2)}
+.addrow input{flex:1;padding:9px 10px;font-size:13.5px}
+.addrow button{flex:0 0 auto;padding:9px 13px;background:var(--acc);color:#fff;font-weight:700}
+.plist,.chatlist,.people{list-style:none;margin:0;padding:8px;overflow-y:auto;flex:1;min-height:0;display:flex;flex-direction:column;gap:6px;-webkit-overflow-scrolling:touch}
+.plist li{display:flex;align-items:center;gap:8px;padding:8px;background:var(--bg3);border-radius:10px;font-size:13px}
+.plist li.cur{outline:1.5px solid var(--acc);background:#1d2a3d}
+.plist .n{color:var(--dim);font-size:11px;min-width:14px;text-align:center}
+.plist .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.plist .k{font-size:10px;color:var(--dim);border:1px solid var(--line);border-radius:5px;padding:1px 4px}
+.plist .acts{display:flex;gap:3px}
+.plist .acts button{width:26px;height:26px;padding:0;font-size:12px;background:var(--bg2);border-radius:7px}
+.chatlist{justify-content:flex-end}
+.chatlist li{background:var(--bg3);border-radius:10px;padding:7px 10px;font-size:13.5px;word-break:break-word}
+.chatlist .who{font-size:11px;color:var(--acc);font-weight:700;display:block}
+.chatlist .tm{font-size:10px;color:var(--dim);margin-inline-start:6px;font-weight:400}
+.chatlist li.mine{background:#1d2a3d}
+.people li{display:flex;align-items:center;gap:8px;padding:9px 10px;background:var(--bg3);border-radius:10px;font-size:13.5px}
+.people .av{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,var(--acc),var(--acc2));font-size:12px;font-weight:700;color:#fff}
+.people .tag{font-size:10px;background:var(--acc);color:#fff;border-radius:6px;padding:1px 6px;margin-inline-start:auto}
+.people .tag.me{background:var(--bg2);color:var(--dim);border:1px solid var(--line)}
+#claimBtn{margin:8px;flex:0 0 auto}
+.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#22303f;color:#fff;padding:10px 16px;border-radius:20px;font-size:13px;z-index:99;box-shadow:0 8px 24px rgba(0,0,0,.4);max-width:88vw;text-align:center}
+@media(min-width:860px){
+ .layout{flex-direction:row}
+ .stage{flex:1.75;min-width:0}
+ .playerBox{max-height:none;flex:1;aspect-ratio:auto}
+ .side{flex:1;max-width:400px;border-inline-start:1px solid var(--line)}
+ .controls{flex:0 0 auto}
+}
+</style>
+</head>
+<body>
+
+<!-- ================= HOME ================= -->
+<div id="home">
+  <div class="brand">
+    <div class="logo">▶</div>
+    <h1>شاهد معايا</h1>
+    <p>اتفرجوا على يوتيوب وأي فيديو مع بعض، في نفس اللحظة.</p>
+  </div>
+
+  <div class="card">
+    <label for="nameInput">اسمك</label>
+    <input id="nameInput" maxlength="16" placeholder="اكتب اسمك" autocomplete="nickname">
+    <button id="createBtn" class="primary">اعمل غرفة جديدة</button>
+  </div>
+
+  <div class="card">
+    <label for="codeInput">معاك كود غرفة؟</label>
+    <div class="row">
+      <input id="codeInput" class="mono" maxlength="6" placeholder="ABC123" autocomplete="off" spellcheck="false">
+      <button id="joinBtn">ادخل</button>
+    </div>
+  </div>
+
+  <p class="hint">من غير حساب ومن غير تسجيل. ابعت اللينك لأصحابك وهما يدخلوا على طول.</p>
+</div>
+
+<!-- ================= ROOM ================= -->
+<div id="room" class="hidden">
+  <div class="bar">
+    <button id="backBtn" class="icon" title="خروج">→</button>
+    <div class="roominfo">
+      <div class="code" id="codeLabel">------</div>
+      <div class="status"><span class="dot" id="dot"></span><span id="statusLabel">جاري الاتصال…</span></div>
+    </div>
+    <button id="shareBtn" class="icon" title="نسخ لينك الغرفة">⧉</button>
+  </div>
+
+  <div class="layout">
+    <section class="stage">
+      <div class="playerBox" id="playerBox">
+        <div id="ytHolder"></div>
+        <video id="vid" playsinline webkit-playsinline></video>
+        <div class="empty" id="emptyMsg">ضيف فيديو من قائمة التشغيل عشان نبدأ</div>
+        <div class="tapOverlay hidden" id="tapOverlay">▶ اضغط للتشغيل</div>
+      </div>
+      <div class="controls">
+        <button class="ctl" data-act="prev" title="السابق">⏮</button>
+        <button class="ctl" data-act="back" title="تأخير ١٠ ث">⏪</button>
+        <button class="ctl big" data-act="toggle" id="playBtn" title="تشغيل/وقفة">▶</button>
+        <button class="ctl" data-act="fwd" title="تقديم ١٠ ث">⏩</button>
+        <button class="ctl" data-act="next" title="التالي">⏭</button>
+        <span class="time" id="timeLabel">0:00 / 0:00</span>
+        <button class="ctl" data-act="loop" id="loopBtn" title="تكرار">🔁</button>
+      </div>
+      <div class="hostbar" id="hostbar"><span>التحكم عند <b id="hostName">—</b></span></div>
+    </section>
+
+    <aside class="side">
+      <div class="tabs">
+        <button class="tab active" data-tab="playlist">قائمة التشغيل</button>
+        <button class="tab" data-tab="chat">الشات<span id="chatBadge" class="badge hidden">0</span></button>
+        <button class="tab" data-tab="people">اللي في الغرفة</button>
+      </div>
+
+      <div class="panel" id="panel-playlist">
+        <div class="addrow">
+          <input id="urlInput" placeholder="الصق لينك يوتيوب أو فيديو mp4" autocomplete="off" spellcheck="false">
+          <button id="addBtn">إضافة</button>
+        </div>
+        <ul class="plist" id="plist"></ul>
+      </div>
+
+      <div class="panel hidden" id="panel-chat">
+        <ul class="chatlist" id="chatList"></ul>
+        <div class="addrow">
+          <input id="chatInput" placeholder="اكتب رسالة…" maxlength="500" autocomplete="off">
+          <button id="sendBtn">بعت</button>
+        </div>
+      </div>
+
+      <div class="panel hidden" id="panel-people">
+        <ul class="people" id="peopleList"></ul>
+        <button id="claimBtn" class="ghost">خد التحكم</button>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script src="mqtt.min.js"></script>
+<script>
+if(!window.mqtt){document.write('<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"><\/script>');}
+</script>
+<script>
+(function(){
+'use strict';
+
+/* ============ helpers ============ */
+var $ = function(s){ return document.querySelector(s); };
+var now = function(){ return Date.now(); };
+function el(tag, cls, txt){ var e=document.createElement(tag); if(cls) e.className=cls; if(txt!=null) e.textContent=txt; return e; }
+function fmt(t){ t=Math.max(0,Math.floor(t||0)); var m=Math.floor(t/60), s=t%60; return m+':'+(s<10?'0':'')+s; }
+function rnd(n){ var s='', a='abcdefghijkmnpqrstuvwxyz23456789'; for(var i=0;i<n;i++) s+=a[Math.floor(Math.random()*a.length)]; return s; }
+function roomCode(){ return rnd(6).toUpperCase(); }
+function toast(msg, ms){
+  var old=document.querySelector('.toast'); if(old) old.remove();
+  var t=el('div','toast',msg); document.body.appendChild(t);
+  setTimeout(function(){ t.remove(); }, ms||2600);
+}
+
+/* ============ link resolver (single place) ============ */
+/* returns {kind:'yt', vid} | {kind:'file', url, ext} | {kind:'hls', url} | {kind:'bad', why} */
+var YT_HOSTS = ['youtube.com','www.youtube.com','m.youtube.com','music.youtube.com','youtube-nocookie.com','www.youtube-nocookie.com','youtu.be','www.youtu.be'];
+var FILE_EXT = ['mp4','webm','ogg','ogv','m4v','mov','mkv','mp3','m4a','aac','wav'];
+function resolve(raw){
+  var s = String(raw||'').trim();
+  if(!s) return {kind:'bad', why:'اكتب لينك الأول'};
+  if(!/^https?:\/\//i.test(s)) s = 'https://' + s;
+  var u;
+  try{ u = new URL(s); }catch(e){ return {kind:'bad', why:'اللينك مش صحيح'}; }
+  var host = u.hostname.toLowerCase().replace(/^www\./,'');
+  // youtube
+  if(YT_HOSTS.indexOf(u.hostname.toLowerCase())>=0 || host==='youtu.be' || /(^|\.)youtube\.com$/.test(host) || /(^|\.)youtu\.be$/.test(host)){
+    var vid = null;
+    if(host==='youtu.be'){ vid = u.pathname.split('/').filter(Boolean)[0]; }
+    else if(u.searchParams.get('v')) vid = u.searchParams.get('v');
+    else { var m = u.pathname.match(/\/(embed|shorts|live|v)\/([A-Za-z0-9_-]{11})/); if(m) vid = m[2]; }
+    if(vid && /^[A-Za-z0-9_-]{11}$/.test(vid)) return {kind:'yt', vid:vid};
+    return {kind:'bad', why:'لينك يوتيوب مش مظبوط'};
+  }
+  var path = u.pathname.toLowerCase();
+  var ext = (path.match(/\.([a-z0-9]{2,5})$/)||[])[1] || '';
+  if(ext==='m3u8') return {kind:'hls', url:u.href};
+  if(FILE_EXT.indexOf(ext)>=0) return {kind:'file', url:u.href, ext:ext};
+  return {kind:'bad', why:'اللينك ده مش مدعوم — الصق لينك يوتيوب أو ملف فيديو مباشر (mp4/webm/m3u8)'};
+}
+function titleFromUrl(u){
+  try{
+    var p = new URL(u).pathname.split('/').filter(Boolean).pop() || 'فيديو';
+    return decodeURIComponent(p).replace(/\.[a-z0-9]{2,5}$/i,'').replace(/[-_]+/g,' ').slice(0,80);
+  }catch(e){ return 'فيديو'; }
+}
+
+/* ============ state ============ */
+var S = {
+  code:null, myId:rnd(8), myName:'', joinTs:now(),
+  hostId:null, isHost:false, claimTs:0,
+  playlist:[], idx:-1, playing:false, loop:'none',
+  peers:{}, connected:false, client:null, brokerIdx:0, topic:null,
+  yt:null, ytReady:false, ytPending:null, mediaKind:null,
+  applying:false, remotePlaying:false, lastStateAt:0, unread:0, tab:'playlist'
+};
+var BROKERS = ['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt'];
+var NS = 'shahid-ma3aya/v1/';
+var hlsLib = null;
+
+/* ============ mqtt ============ */
+function publish(obj){
+  if(!S.client || !S.connected) return;
+  obj.from = S.myId;
+  try{ S.client.publish(S.topic, JSON.stringify(obj), {qos:0}); }catch(e){}
+}
+function connect(){
+  var url = BROKERS[S.brokerIdx % BROKERS.length];
+  setStatus('جاري الاتصال…','');
+  var c = mqtt.connect(url, {
+    clientId: 'w2g_'+S.myId+'_'+Math.floor(Math.random()*999),
+    clean:true, keepalive:30, reconnectPeriod:0, connectTimeout:9000, protocolVersion:4
+  });
+  S.client = c;
+  var failed = false;
+  var watchdog = setTimeout(function(){ if(!S.connected){ failed=true; try{c.end(true);}catch(e){} nextBroker(); } }, 9500);
+  c.on('connect', function(){
+    clearTimeout(watchdog);
+    S.connected = true;
+    setStatus('متصل','on');
+    c.subscribe(S.topic, {qos:0});
+    publish({t:'p', name:S.myName, joinTs:S.joinTs, host:S.isHost});
+    publish({t:'req'});
+    startBeat();
+  });
+  c.on('message', function(t, payload){ if(t!==S.topic) return; var m; try{ m=JSON.parse(payload.toString()); }catch(e){ return; } if(!m||m.from===S.myId) return; onMsg(m); });
+  c.on('close', function(){ if(S.connected){ S.connected=false; setStatus('انقطع الاتصال… بيحاول تاني','off'); } });
+  c.on('error', function(){ if(!S.connected && !failed){ failed=true; try{c.end(true);}catch(e){} nextBroker(); } });
+}
+function nextBroker(){ S.brokerIdx++; setTimeout(function(){ if(S.code) connect(); }, 400); }
+function setStatus(txt, cls){
+  var d=$('#dot'), s=$('#statusLabel'); if(!d) return;
+  d.className='dot'+(cls?' '+cls:'');
+  s.textContent = txt;
+}
+var beatTimer=null;
+function startBeat(){
+  if(beatTimer) clearInterval(beatTimer);
+  beatTimer = setInterval(function(){
+    publish({t:'p', name:S.myName, joinTs:S.joinTs, host:S.isHost});
+    if(S.isHost) publishState();
+    prunePeers();
+    if(!S.isHost && now()-S.lastStateAt>14000 && S.hostId){ setStatus('صاحب الغرفة مش متصل','off'); }
+  }, 4000);
+}
+
+/* ============ player layer ============ */
+var loadedUid = null;
+function currentItem(){ return (S.idx>=0 && S.idx<S.playlist.length) ? S.playlist[S.idx] : null; }
+function playerTime(){
+  if(S.mediaKind==='yt'){ try{ return (S.yt&&S.ytReady)?(S.yt.getCurrentTime()||0):0; }catch(e){ return 0; } }
+  var v=$('#vid'); return v? (v.currentTime||0):0;
+}
+function playerDur(){
+  if(S.mediaKind==='yt'){ try{ return (S.yt&&S.ytReady)?(S.yt.getDuration()||0):0; }catch(e){ return 0; } }
+  var v=$('#vid'); return v? (isFinite(v.duration)?v.duration:0):0;
+}
+function playerPlaying(){
+  if(S.mediaKind==='yt'){ try{ return (S.yt&&S.ytReady)&&S.yt.getPlayerState()===1; }catch(e){ return false; } }
+  var v=$('#vid'); return v? !v.paused && !v.ended : false;
+}
+function playerPlay(){
+  hideTap();
+  if(S.mediaKind==='yt'){ try{ S.yt.playVideo(); }catch(e){} return; }
+  var v=$('#vid'); if(!v) return;
+  var p=v.play(); if(p&&p.catch) p.catch(function(){ showTap(); });
+}
+function playerPause(){
+  if(S.mediaKind==='yt'){ try{ S.yt.pauseVideo(); }catch(e){} return; }
+  var v=$('#vid'); if(v) v.pause();
+}
+function playerSeek(t){
+  t=Math.max(0,t||0);
+  if(S.mediaKind==='yt'){ try{ S.yt.seekTo(t,true); }catch(e){} return; }
+  var v=$('#vid'); if(v&&isFinite(t)) { try{ v.currentTime=t; }catch(e){} }
+}
+function showTap(){ var o=$('#tapOverlay'); if(o) o.classList.remove('hidden'); }
+function hideTap(){ var o=$('#tapOverlay'); if(o) o.classList.add('hidden'); }
+
+function ensureYT(cb){
+  if(S.yt && S.ytReady) return cb();
+  S.ytPending = cb;
+  if(window.YT && window.YT.Player){ createYT(); return; }
+  if(!window.__ytApiLoading){
+    window.__ytApiLoading = true;
+    window.onYouTubeIframeAPIReady = function(){ createYT(); };
+    var s=document.createElement('script'); s.src='https://www.youtube.com/iframe_api'; document.head.appendChild(s);
+  }
+}
+function createYT(){
+  if(S.yt) return;
+  var host = document.getElementById('ytHolder');
+  if(!host) return;
+  S.yt = new YT.Player(host, {
+    width:'100%', height:'100%', videoId:'',
+    playerVars:{autoplay:0, controls:1, rel:0, playsinline:1, modestbranding:1, iv_load_policy:3, origin:location.origin},
+    events:{
+      onReady:function(){ S.ytReady=true; var cb=S.ytPending; S.ytPending=null; if(cb) cb(); },
+      onStateChange:onYTState,
+      onError:function(e){ if(S.isHost) toast('يوتيوب رفض الفيديو ده (خطأ '+e.data+')'); }
+    }
+  });
+}
+function onYTState(e){
+  if(e.data===1 || e.data===2 || e.data===0){ if(S.isHost) publishState(); }
+  if(e.data===1) hideTap();
+  if(e.data===0) onEnded();
+  updatePlayBtn();
+}
+function loadHls(cb){
+  if(window.Hls) return cb(window.Hls);
+  if(hlsLib!==null) return cb(hlsLib);
+  var s=document.createElement('script');
+  s.src='https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js';
+  s.onload=function(){ hlsLib=window.Hls||null; cb(hlsLib); };
+  s.onerror=function(){ hlsLib=false; cb(null); };
+  document.head.appendChild(s);
+}
+function loadItem(item, autoplay, at){
+  if(!item){ clearPlayer(); return; }
+  loadedUid = item.uid;
+  $('#emptyMsg').classList.add('hidden');
+  hideTap();
+  if(item.kind==='yt'){
+    S.mediaKind='yt';
+    $('#vid').classList.add('hidden');
+    document.getElementById('ytHolder').classList.remove('hidden');
+    ensureYT(function(){
+      var start = Math.max(0, at||0);
+      try{
+        if(autoplay){ S.yt.loadVideoById({videoId:item.vid, startSeconds:start}); }
+        else { S.yt.cueVideoById({videoId:item.vid, startSeconds:start}); }
+      }catch(e){}
+      setTimeout(function(){
+        if(!autoplay){ try{ S.yt.pauseVideo(); }catch(e){} }
+        try{
+          var d = S.yt.getVideoData && S.yt.getVideoData();
+          if(d && d.title && S.isHost && (!item.title || item.title==='فيديو' || item.title===item.vid)) updateItemTitle(item.uid, d.title);
+        }catch(e){}
+      }, 1200);
+    });
+    return;
+  }
+  S.mediaKind='file';
+  document.getElementById('ytHolder').classList.add('hidden');
+  var v=$('#vid'); v.classList.remove('hidden');
+  if(v._hls){ try{ v._hls.destroy(); }catch(e){} v._hls=null; }
+  if(item.kind==='hls'){
+    loadHls(function(H){
+      if(!H || !H.isSupported()){ v.src=item.url; }
+      else { var h=new H(); h.loadSource(item.url); h.attachMedia(v); v._hls=h; }
+      startFile(v, item, autoplay, at);
+    });
+  } else {
+    v.src = item.url;
+    startFile(v, item, autoplay, at);
+  }
+}
+function startFile(v, item, autoplay, at){
+  var go = function(){
+    try{ v.currentTime = Math.max(0, at||0); }catch(e){}
+    if(autoplay){ var p=v.play(); if(p&&p.catch) p.catch(function(){ showTap(); }); }
+    else { v.pause(); }
+  };
+  if(v.readyState>=1) go(); else v.addEventListener('loadedmetadata', go, {once:true});
+}
+function clearPlayer(){
+  S.mediaKind=null; loadedUid=null;
+  $('#emptyMsg').classList.remove('hidden');
+  var v=$('#vid'); v.classList.add('hidden'); try{ v.pause(); }catch(e){}
+  document.getElementById('ytHolder').classList.add('hidden');
+  $('#timeLabel').textContent='0:00 / 0:00';
+}
+function onEnded(){
+  if(!S.isHost) return;
+  if(S.loop==='one'){ playerSeek(0); playerPlay(); publishState(); return; }
+  if(S.idx < S.playlist.length-1){ S.idx++; loadItem(currentItem(), true, 0); renderPlaylist(); publishState(); return; }
+  if(S.loop==='all' && S.playlist.length){ S.idx=0; loadItem(currentItem(), true, 0); renderPlaylist(); publishState(); return; }
+  S.playing=false; updatePlayBtn();
+}
+
+/* ============ messages ============ */
+function onMsg(m){
+  switch(m.t){
+    case 'p': presence(m); break;
+    case 'bye': if(S.peers[m.from]){ delete S.peers[m.from]; renderPeople(); } break;
+    case 'req': if(S.isHost) publishState(); break;
+    case 'st': if(!S.isHost || m.hostId!==S.myId) applyState(m); break;
+    case 'claim': onClaim(m); break;
+    case 'c': addChat(m, false); break;
+    case 'add': if(S.isHost && m.item) doAddItem(m.item); break;
+    case 'play': if(S.isHost && typeof m.i==='number') playIndex(m.i); break;
+    case 'rm': if(S.isHost) removeItem(m.uid); break;
+    case 'mv': if(S.isHost) moveItem(m.uid, m.dir); break;
+  }
+}
+function presence(m){
+  var known = S.peers[m.from];
+  S.peers[m.from] = { name: m.name||'ضيف', joinTs: m.joinTs||now(), last: now() };
+  if(!known) renderPeople(); else if(known.name!==m.name) renderPeople();
+  if(m.host && !S.hostId && m.from!==S.myId){ S.hostId=m.from; }
+  updateHostUI();
+}
+function prunePeers(){
+  var cut = now()-16000, changed=false;
+  for(var k in S.peers){ if(S.peers[k].last < cut){ delete S.peers[k]; changed=true; } }
+  if(changed) renderPeople();
+}
+function onClaim(m){
+  var mine = S.joinTs, theirs = m.joinTs||0;
+  var hostAlive = S.hostId && S.peers[S.hostId] && (now()-S.peers[S.hostId].last < 16000);
+  if(S.isHost && hostAlive && theirs >= mine) return;
+  if(theirs < mine || !hostAlive || !S.hostId){
+    S.hostId = m.from;
+    S.isHost = (S.hostId===S.myId);
+    updateHostUI(); renderPeople();
+    if(S.isHost) publishState();
+  }
+}
+function claimControl(){
+  publish({t:'claim', joinTs:S.joinTs});
+  S.hostId = S.myId; S.isHost = true;
+  updateHostUI(); renderPeople(); publishState();
+  toast('بقيت انت اللي بتحكم في الغرفة');
+}
+
+/* ============ sync ============ */
+function publishState(){
+  if(!S.isHost) return;
+  S.playing = playerPlaying();
+  publish({t:'st', hostId:S.myId, hostName:S.myName, playlist:S.playlist, idx:S.idx,
+           playing:S.playing, time:playerTime(), loop:S.loop, ts:now()});
+  S.lastStateAt = now();
+}
+function applyState(m){
+  S.lastStateAt = now();
+  if(m.hostId && m.hostId!==S.hostId) S.hostId = m.hostId;
+  S.isHost = (S.hostId===S.myId);
+  setStatus('متصل','on');
+  var newList = m.playlist||[];
+  var changed = newList.length!==S.playlist.length;
+  if(!changed){ for(var i=0;i<newList.length;i++){ if(!S.playlist[i] || S.playlist[i].uid!==newList[i].uid){ changed=true; break; } } }
+  S.playlist = newList;
+  var idxChanged = (m.idx!==S.idx);
+  S.idx = (typeof m.idx==='number')? m.idx : -1;
+  S.loop = m.loop || 'none';
+  renderPlaylist(); updateLoopBtn(); updateHostUI();
+  var item = currentItem();
+  if(!item){ clearPlayer(); return; }
+  var target = (m.time||0) + (m.playing ? Math.max(0,(now()-(m.ts||now()))/1000) : 0);
+  var mustLoad = changed || idxChanged || loadedUid!==item.uid;
+  if(mustLoad){ loadItem(item, !!m.playing, target); }
+  else {
+    var cur = playerTime(), playingNow = playerPlaying();
+    if(m.playing && !playingNow) playerPlay();
+    if(!m.playing && playingNow) playerPause();
+    if(Math.abs(cur-target) > (m.playing?1.8:0.7)) playerSeek(target);
+  }
+  S.remotePlaying = !!m.playing;
+  updatePlayBtn();
+}
+
+/* ============ playlist ============ */
+function renderPlaylist(){
+  var ul = $('#plist'); if(!ul) return;
+  ul.innerHTML='';
+  if(!S.playlist.length){
+    var e=el('li','', 'قائمة التشغيل فاضية — الصق لينك فوق');
+    e.style.background='transparent'; e.style.color='#8b9bb0'; e.style.fontSize='12.5px'; e.style.justifyContent='center';
+    ul.appendChild(e); return;
+  }
+  S.playlist.forEach(function(it, i){
+    var li = el('li', i===S.idx?'cur':'');
+    li.appendChild(el('span','n', String(i+1)));
+    li.appendChild(el('span','t', it.title || (it.kind==='yt'? it.vid : titleFromUrl(it.url))));
+    li.appendChild(el('span','k', it.kind==='yt'?'YT':(it.kind==='hls'?'HLS':'ملف')));
+    var acts = el('div','acts');
+    var bUp = el('button','','▲'); bUp.title='فوق';
+    bUp.onclick = function(ev){ ev.stopPropagation(); reqMove(it.uid,-1); };
+    var bDn = el('button','','▼'); bDn.title='تحت';
+    bDn.onclick = function(ev){ ev.stopPropagation(); reqMove(it.uid,1); };
+    var bDel = el('button','','✕'); bDel.title='شيل';
+    bDel.onclick = function(ev){ ev.stopPropagation(); reqRemove(it.uid); };
+    acts.appendChild(bUp); acts.appendChild(bDn); acts.appendChild(bDel);
+    li.appendChild(acts);
+    li.onclick = function(){ reqPlayIndex(i); };
+    ul.appendChild(li);
+  });
+}
+function updateItemTitle(uid, title){
+  for(var i=0;i<S.playlist.length;i++){ if(S.playlist[i].uid===uid){ S.playlist[i].title=title; break; } }
+  renderPlaylist(); publishState();
+}
+function doAddItem(item){
+  S.playlist.push(item);
+  if(S.idx<0){ S.idx = S.playlist.length-1; loadItem(currentItem(), false, 0); }
+  renderPlaylist();
+  if(S.isHost) publishState();
+}
+function submitUrl(){
+  var raw = $('#urlInput').value;
+  var r = resolve(raw);
+  if(r.kind==='bad'){ toast(r.why, 3400); return; }
+  var item = { uid: rnd(7), kind: r.kind, url: r.url||'', vid: r.vid||'', title: r.kind==='yt' ? 'فيديو يوتيوب' : titleFromUrl(r.url) };
+  $('#urlInput').value='';
+  if(S.isHost) doAddItem(item);
+  else { publish({t:'add', item:item}); toast('اللينك اتبعت لصاحب الغرفة'); }
+}
+function reqPlayIndex(i){
+  if(S.isHost){ playIndex(i); }
+  else { publish({t:'play', i:i}); toast('التحكم عند صاحب الغرفة'); }
+}
+function playIndex(i){
+  if(i<0||i>=S.playlist.length) return;
+  S.idx=i; loadItem(currentItem(), true, 0); renderPlaylist(); publishState();
+}
+function reqRemove(uid){
+  if(S.isHost) removeItem(uid); else publish({t:'rm', uid:uid});
+}
+function removeItem(uid){
+  var i=-1; for(var k=0;k<S.playlist.length;k++){ if(S.playlist[k].uid===uid){ i=k; break; } }
+  if(i<0) return;
+  var wasCur = (i===S.idx);
+  S.playlist.splice(i,1);
+  if(wasCur){
+    if(S.playlist.length===0){ S.idx=-1; clearPlayer(); }
+    else { S.idx=Math.min(i, S.playlist.length-1); loadItem(currentItem(), S.playing, 0); }
+  } else if(i<S.idx){ S.idx--; }
+  renderPlaylist(); publishState();
+}
+function reqMove(uid, dir){
+  if(S.isHost) moveItem(uid, dir); else publish({t:'mv', uid:uid, dir:dir});
+}
+function moveItem(uid, dir){
+  var i=-1; for(var k=0;k<S.playlist.length;k++){ if(S.playlist[k].uid===uid){ i=k; break; } }
+  var j=i+dir; if(i<0||j<0||j>=S.playlist.length) return;
+  var tmp=S.playlist[i]; S.playlist[i]=S.playlist[j]; S.playlist[j]=tmp;
+  if(S.idx===i) S.idx=j; else if(S.idx===j) S.idx=i;
+  renderPlaylist(); publishState();
+}
+
+/* ============ chat ============ */
+function addChat(m, mine){
+  var ul=$('#chatList'); if(!ul) return;
+  var li=el('li', mine?'mine':'');
+  var who=el('span','who', m.name||'ضيف');
+  var tm=el('span','tm', new Date(m.ts||now()).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'}));
+  who.appendChild(tm);
+  li.appendChild(who);
+  li.appendChild(document.createTextNode(m.text||''));
+  ul.appendChild(li);
+  ul.scrollTop = ul.scrollHeight;
+  if(!mine && S.tab!=='chat'){ S.unread++; updateBadge(); }
+}
+function sendChat(){
+  var inp=$('#chatInput'); var txt=(inp.value||'').trim();
+  if(!txt) return;
+  inp.value='';
+  var m={t:'c', name:S.myName, text:txt, ts:now()};
+  addChat(m, true);
+  publish(m);
+}
+function updateBadge(){
+  var b=$('#chatBadge');
+  if(!b) return;
+  if(S.unread>0 && S.tab!=='chat'){ b.textContent=S.unread; b.classList.remove('hidden'); }
+  else b.classList.add('hidden');
+}
+
+/* ============ people / host UI ============ */
+function renderPeople(){
+  var ul=$('#peopleList'); if(!ul) return;
+  ul.innerHTML='';
+  var rows=[{id:S.myId, name:S.myName||'انت', me:true, joinTs:S.joinTs}];
+  for(var k in S.peers) rows.push({id:k, name:S.peers[k].name, me:false, joinTs:S.peers[k].joinTs});
+  rows.sort(function(a,b){ return a.joinTs-b.joinTs; });
+  rows.forEach(function(r){
+    var li=el('li');
+    li.appendChild(el('span','av', (r.name||'?').trim().charAt(0)));
+    li.appendChild(el('span','', r.name + (r.me?' (انت)':'')));
+    if(r.id===S.hostId) li.appendChild(el('span','tag','بيحكم'));
+    else if(r.me) li.appendChild(el('span','tag me','متابع'));
+    ul.appendChild(li);
+  });
+}
+function updateHostUI(){
+  var hb=$('#hostbar'); if(!hb) return;
+  var hostPeer = S.peers[S.hostId];
+  var hostName = S.isHost ? (S.myName||'انت') : (hostPeer? hostPeer.name : 'حد تاني');
+  hb.innerHTML='';
+  var span=el('span');
+  span.appendChild(document.createTextNode(S.isHost? 'انت اللي بتحكم في الغرفة — ' : 'التحكم عند '));
+  var b=el('b','', hostName); span.appendChild(b);
+  hb.appendChild(span);
+  if(!S.isHost){
+    var btn=el('button','','خد التحكم');
+    btn.onclick=claimControl; hb.appendChild(btn);
+  }
+  var locked = !S.isHost;
+  Array.prototype.forEach.call(document.querySelectorAll('.controls .ctl'), function(b){
+    if(b.getAttribute('data-act')==='loop'){ b.disabled=locked; return; }
+    b.disabled=locked;
+  });
+}
+function updatePlayBtn(){
+  var b=$('#playBtn'); if(!b) return;
+  var playing = S.isHost ? playerPlaying() : S.remotePlaying;
+  b.textContent = playing ? '⏸' : '▶';
+}
+function updateLoopBtn(){
+  var b=$('#loopBtn'); if(!b) return;
+  b.classList.toggle('on', S.loop!=='none');
+  b.title = S.loop==='one' ? 'تكرار الفيديو' : (S.loop==='all' ? 'تكرار القائمة' : 'من غير تكرار');
+}
+
+/* ============ host controls ============ */
+function actToggle(){
+  if(!S.isHost) return toast('التحكم عند صاحب الغرفة');
+  if(!currentItem()) return toast('ضيف فيديو الأول');
+  if(playerPlaying()) playerPause(); else playerPlay();
+  setTimeout(publishState, 120);
+  setTimeout(updatePlayBtn, 250);
+}
+function actSeek(delta){
+  if(!S.isHost) return toast('التحكم عند صاحب الغرفة');
+  playerSeek(Math.max(0, playerTime()+delta));
+  setTimeout(publishState, 150);
+}
+function actStep(d){
+  if(!S.isHost) return toast('التحكم عند صاحب الغرفة');
+  var i=S.idx+d;
+  if(i<0) i=0;
+  if(i>=S.playlist.length) i=S.playlist.length-1;
+  if(!S.playlist.length) return;
+  playIndex(i);
+}
+function actLoop(){
+  if(!S.isHost) return toast('التحكم عند صاحب الغرفة');
+  S.loop = S.loop==='none' ? 'all' : (S.loop==='all' ? 'one' : 'none');
+  updateLoopBtn(); publishState();
+  toast(S.loop==='none'?'التكرار مقفول':(S.loop==='all'?'هيكرر القائمة':'هيكرر الفيديو'));
+}
+
+/* ============ tick ============ */
+setInterval(function(){
+  var tl=$('#timeLabel');
+  if(tl && S.mediaKind){ tl.textContent = fmt(playerTime())+' / '+fmt(playerDur()); }
+  if(!S.isHost && S.remotePlaying && S.mediaKind && loadedUid && !playerPlaying()){
+    if(!S.blockSince) S.blockSince=now();
+    else if(now()-S.blockSince>2500) showTap();
+  } else { S.blockSince=0; if(playerPlaying()) hideTap(); }
+  if(S.isHost && S.mediaKind) updatePlayBtn();
+}, 500);
+setInterval(function(){ if(S.isHost && S.mediaKind) publishState(); }, 2600);
+setInterval(function(){ if(!S.isHost && S.hostId===null && now()-S.joinTs>4000){ claimControl(); } }, 3000);
+
+/* ============ routing ============ */
+function hashCode(){
+  var m = (location.hash||'').match(/#\/r\/([A-Za-z0-9]{4,8})/);
+  return m ? m[1].toUpperCase() : null;
+}
+function enterRoom(code){
+  S.code = code; S.topic = NS + code;
+  S.joinTs = now(); S.hostId=null; S.isHost=false; S.playlist=[]; S.idx=-1; S.peers={};
+  S.unread=0; S.tab='playlist';
+  $('#home').classList.add('hidden');
+  $('#room').classList.remove('hidden');
+  $('#codeLabel').textContent = code;
+  renderPlaylist(); renderPeople(); updateHostUI(); updateBadge();
+  try{ localStorage.setItem('w2g.name', S.myName); }catch(e){}
+  connect();
+  if(!location.hash || hashCode()!==code) location.hash = '#/r/'+code;
+  document.title = 'شاهد معايا — '+code;
+}
+function leaveRoom(){
+  publish({t:'bye'});
+  try{ if(S.client) S.client.end(true); }catch(e){}
+  if(beatTimer) clearInterval(beatTimer);
+  S.client=null; S.connected=false; S.code=null; S.isHost=false;
+  try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){ location.hash=''; }
+  $('#room').classList.add('hidden');
+  $('#home').classList.remove('hidden');
+  document.title='شاهد معايا — اتفرجوا مع بعض';
+}
+function joinByCode(){
+  var c = ($('#codeInput').value||'').trim().toUpperCase().replace(/[^A-Z0-9]/g,'');
+  if(c.length<4) return toast('الكود لازم ٤ حروف على الأقل');
+  enterRoom(c);
+}
+function createRoom(){
+  var n = ($('#nameInput').value||'').trim();
+  if(!n) return toast('اكتب اسمك الأول');
+  S.myName = n;
+  enterRoom(roomCode());
+  S.hostId = S.myId; S.isHost = true;
+  updateHostUI(); renderPeople(); publishState();
+}
+
+/* ============ wiring ============ */
+$('#createBtn').onclick = createRoom;
+$('#joinBtn').onclick = joinByCode;
+$('#codeInput').addEventListener('keydown', function(e){ if(e.key==='Enter') joinByCode(); });
+$('#nameInput').addEventListener('keydown', function(e){ if(e.key==='Enter') createRoom(); });
+$('#backBtn').onclick = leaveRoom;
+$('#shareBtn').onclick = function(){
+  var link = location.origin + location.pathname + '#/r/' + S.code;
+  var done = function(){ toast('اتنسخ لينك الغرفة — ابعته لأصحابك'); };
+  if(navigator.share){ navigator.share({title:'شاهد معايا', url:link}).catch(function(){}); return; }
+  if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(link).then(done).catch(function(){ prompt('انسخ اللينك:', link); }); }
+  else prompt('انسخ اللينك:', link);
+};
+$('#addBtn').onclick = submitUrl;
+$('#urlInput').addEventListener('keydown', function(e){ if(e.key==='Enter') submitUrl(); });
+$('#sendBtn').onclick = sendChat;
+$('#chatInput').addEventListener('keydown', function(e){ if(e.key==='Enter') sendChat(); });
+$('#claimBtn').onclick = claimControl;
+$('#tapOverlay').onclick = function(){
+  hideTap();
+  if(S.isHost){ playerPlay(); publishState(); }
+  else { playerSeek(S.pendingSeek||playerTime()); playerPlay(); }
+};
+Array.prototype.forEach.call(document.querySelectorAll('.controls .ctl'), function(b){
+  b.onclick = function(){
+    var a=b.getAttribute('data-act');
+    if(a==='toggle') actToggle();
+    else if(a==='fwd') actSeek(10);
+    else if(a==='back') actSeek(-10);
+    else if(a==='next') actStep(1);
+    else if(a==='prev') actStep(-1);
+    else if(a==='loop') actLoop();
+  };
+});
+Array.prototype.forEach.call(document.querySelectorAll('.tab'), function(t){
+  t.onclick = function(){
+    S.tab = t.getAttribute('data-tab');
+    Array.prototype.forEach.call(document.querySelectorAll('.tab'), function(x){ x.classList.toggle('active', x===t); });
+    ['playlist','chat','people'].forEach(function(p){
+      var pn=$('#panel-'+p); if(pn) pn.classList.toggle('hidden', p!==S.tab);
+    });
+    if(S.tab==='chat'){ S.unread=0; updateBadge(); var cl=$('#chatList'); if(cl) cl.scrollTop=cl.scrollHeight; }
+  };
+});
+(function(){ var v=$('#vid');
+  v.addEventListener('play', function(){ if(S.isHost) publishState(); updatePlayBtn(); hideTap(); });
+  v.addEventListener('pause', function(){ if(S.isHost) publishState(); updatePlayBtn(); });
+  v.addEventListener('seeked', function(){ if(S.isHost) publishState(); });
+  v.addEventListener('ended', function(){ onEnded(); });
+  v.addEventListener('error', function(){ if(loadedUid) toast('مش قادر يشغّل اللينك ده — اتأكد إنه ملف فيديو مباشر', 3600); });
+})();
+
+/* ============ boot ============ */
+(function boot(){
+  var saved=''; try{ saved = localStorage.getItem('w2g.name')||''; }catch(e){}
+  if(saved){ S.myName=saved; $('#nameInput').value=saved; }
+  var c = hashCode();
+  if(c){
+    if(S.myName){ enterRoom(c); }
+    else { $('#codeInput').value=c; toast('اكتب اسمك وبعدها ادخل الغرفة'); }
+  }
+  window.addEventListener('hashchange', function(){
+    var hc=hashCode();
+    if(hc && hc!==S.code){ if(S.myName) enterRoom(hc); }
+    else if(!hc && S.code){ leaveRoom(); }
+  });
+})();
+})();
+</script>
+</body>
+</html>
