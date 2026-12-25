@@ -499,9 +499,22 @@ function onClaim(m){
     if(S.isHost) publishState();
   }
 }
+function restoreRoom(){
+  try{
+    var raw = localStorage.getItem('w2g.state.'+S.code);
+    if(!raw) return;
+    var d = JSON.parse(raw);
+    if(d && d.playlist && d.playlist.length && !S.playlist.length){
+      S.playlist = d.playlist; S.idx = Math.min(d.idx||0, d.playlist.length-1); S.loop = d.loop||'none';
+      renderPlaylist(); updateLoopBtn();
+      loadItem(currentItem(), false, d.time||0);
+    }
+  }catch(e){}
+}
 function claimControl(){
   publish({t:'claim', joinTs:S.joinTs});
   S.hostId = S.myId; S.isHost = true;
+  restoreRoom();
   updateHostUI(); renderPeople(); publishState();
   toast('بقيت انت اللي بتحكم في الغرفة');
 }
@@ -510,6 +523,7 @@ function claimControl(){
 function publishState(){
   if(!S.isHost) return;
   S.playing = playerPlaying();
+  try{ localStorage.setItem('w2g.state.'+S.code, JSON.stringify({playlist:S.playlist, idx:S.idx, loop:S.loop, time:playerTime()})); }catch(e){}
   publish({t:'st', hostId:S.myId, hostName:S.myName, playlist:S.playlist, idx:S.idx,
            playing:S.playing, time:playerTime(), loop:S.loop, ts:now()});
   S.lastStateAt = now();
@@ -780,6 +794,7 @@ function createRoom(){
   S.myName = n;
   enterRoom(roomCode());
   S.hostId = S.myId; S.isHost = true;
+  restoreRoom();
   updateHostUI(); renderPeople(); publishState();
 }
 
